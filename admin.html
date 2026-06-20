@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MI EMPRESA – Panel Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="firebase-config.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #eff8f7;
+      --surface: #ffffff;
+      --panel-soft: #f7fbfa;
+      --card-border: rgba(11, 107, 95, 0.18);
+      --border: rgba(11, 107, 95, 0.2);
+      --line-strong: rgba(11, 107, 95, 0.34);
+      --accent: #0c8a7b;
+      --accent2: #08685e;
+      --accent-light: #d6f5ef;
+      --accent-mid: rgba(12, 138, 123, 0.1);
+      --text: #123436;
+      --text-mid: #2f5f5d;
+      --muted: #567877;
+      --danger: #dc2626;
+      --header-bg: rgba(239, 248, 247, 0.9);
+      --shadow-sm: 0 8px 22px rgba(8, 56, 54, 0.1);
+      --shadow-md: 0 18px 50px rgba(8, 56, 54, 0.15);
+      --shadow-lg: 0 26px 80px rgba(8, 56, 54, 0.22);
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Manrope', sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 0% 0%, #d6f5ef 0, transparent 42%),
+        radial-gradient(circle at 100% 8%, #ffe8d4 0, transparent 32%),
+        linear-gradient(180deg, #eff8f7 0%, #f8fbfb 60%, #eef5f4 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.16;
+      background-image:
+        linear-gradient(to right, rgba(12, 138, 123, 0.1) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(12, 138, 123, 0.1) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: radial-gradient(ellipse at 50% 35%, #000 45%, transparent 100%);
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 6px 20px rgba(8, 56, 54, 0.08);
+      padding: .8rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .header-logo { display: flex; align-items: center; gap: .7rem; text-decoration: none; }
+    .header-logo img { width: 34px; height: 34px; object-fit: contain; }
+    .header-logo span {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 1.2rem;
+      letter-spacing: .12em;
+      color: var(--text);
+    }
+
+    .header-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .66rem;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: .32rem .6rem;
+      background: rgba(255,255,255,.7);
+    }
+
+    .header-links { display: flex; gap: .65rem; flex-wrap: wrap; }
+    .btn-link {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      padding: .48rem .92rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.85);
+      color: var(--muted);
+      text-decoration: none;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .65rem;
+      font-weight: 700;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+      transition: transform .2s, border-color .2s, color .2s, box-shadow .2s;
+      cursor: pointer;
+    }
+
+    .btn-link:hover {
+      transform: translateY(-1px);
+      color: var(--accent2);
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-link.primary {
+      color: #fff;
+      border: none;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      box-shadow: 0 10px 20px rgba(12, 138, 123, 0.28);
+    }
+
+    .btn-link.primary:hover { color: #fff; box-shadow: 0 14px 28px rgba(12, 138, 123, 0.36); }
+
+    .layout { padding: 1.4rem; }
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 92px;
+      background: rgba(255,255,255,.86);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: .95rem;
+      box-shadow: var(--shadow-sm);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .sidebar-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .64rem;
+      letter-spacing: .17em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: .7rem;
+    }
+
+    .side-menu { display: flex; flex-direction: column; gap: .45rem; }
+    .side-link {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: .64rem .75rem;
+      background: rgba(255,255,255,.82);
+      color: var(--muted);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .66rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .side-link:hover,
+    .side-link.active {
+      color: var(--accent2);
+      border-color: var(--line-strong);
+      background: var(--accent-light);
+      box-shadow: 0 6px 14px rgba(12, 138, 123, 0.12);
+    }
+
+    .content-sections { display: grid; gap: 1rem; }
+    .section-panel { display: none; }
+    .section-panel.active { display: block; }
+
+    .panel {
+      background: rgba(255,255,255,.9);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .17em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem;
+      flex-wrap: wrap;
+    }
+
+    .panel-title span {
+      color: var(--muted);
+      font-weight: 700;
+      font-size: .63rem;
+      letter-spacing: .11em;
+    }
+
+    .form-grid { display: grid; gap: .85rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+    .field { display: flex; flex-direction: column; gap: .3rem; }
+
+    label {
+      font-size: .72rem;
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    input[type="text"], input[type="number"], input[type="url"], input[type="email"], input[type="password"], input[type="file"], textarea, select {
+      width: 100%;
+      padding: .62rem .82rem;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--panel-soft);
+      color: var(--text);
+      font-size: .86rem;
+      font-family: 'Manrope', sans-serif;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(12, 138, 123, 0.16);
+    }
+
+    textarea { resize: vertical; min-height: 72px; }
+    select option { background: #fff; color: var(--text); }
+
+    .img-preview {
+      width: 100%;
+      min-height: 92px;
+      border-radius: 11px;
+      border: 1px dashed var(--line-strong);
+      background: linear-gradient(145deg, #edf9f6, #dff2ef);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .img-preview img { width: 100%; max-height: 130px; object-fit: contain; object-position: center; }
+
+    .form-actions { display: flex; gap: .6rem; margin-top: .35rem; }
+
+    .btn-primary,
+    .btn-new-product,
+    .btn-pdf,
+    .btn-auth {
+      border: none;
+      border-radius: 11px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .09em;
+      cursor: pointer;
+      transition: transform .2s, box-shadow .2s, opacity .2s;
+      box-shadow: 0 10px 20px rgba(12, 138, 123, 0.24);
+    }
+
+    .btn-primary:hover,
+    .btn-new-product:hover,
+    .btn-pdf:hover,
+    .btn-auth:hover {
+      transform: translateY(-1px);
+      opacity: .95;
+      box-shadow: 0 14px 30px rgba(12, 138, 123, 0.34);
+    }
+
+    .btn-primary { flex: 1; padding: .72rem; font-size: .71rem; }
+    .btn-new-product { width: 100%; padding: .83rem 1rem; margin-bottom: .75rem; font-size: .75rem; }
+    .btn-pdf { padding: .56rem .95rem; font-size: .66rem; white-space: nowrap; }
+    .btn-auth { width: 100%; padding: .74rem; font-size: .74rem; margin-top: .5rem; }
+    .btn-auth:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+
+    .btn-secondary,
+    .btn-cancel {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: rgba(255,255,255,.85);
+      color: var(--muted);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .09em;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .btn-secondary { padding: .72rem 1.1rem; font-size: .68rem; }
+    .btn-cancel { padding: .6rem 1.3rem; font-size: .66rem; }
+
+    .btn-secondary:hover,
+    .btn-cancel:hover {
+      color: var(--accent2);
+      border-color: var(--line-strong);
+      background: var(--accent-light);
+    }
+
+    .products-list { display: flex; flex-direction: column; gap: .65rem; }
+
+    .quick-search {
+      margin-bottom: .75rem;
+      padding: .58rem .8rem;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: var(--panel-soft);
+      font-size: .84rem;
+      color: var(--text);
+      width: 100%;
+      outline: none;
+      transition: .2s ease;
+    }
+
+    .quick-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(12, 138, 123, 0.16); }
+
+    .form-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 350;
+      background: rgba(8, 50, 47, .45);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .form-modal-overlay.open { display: flex; }
+
+    .form-modal {
+      width: min(980px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: .9rem;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      animation: popIn .24s cubic-bezier(.22,1,.36,1);
+    }
+
+    .form-modal .panel { margin-bottom: 0; }
+
+    .form-modal-close {
+      position: sticky;
+      top: 0;
+      margin-left: auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1.2rem;
+      line-height: 1;
+      z-index: 2;
+    }
+
+    .form-modal-close:hover { color: var(--accent2); border-color: var(--line-strong); background: var(--accent-light); }
+
+    .product-row {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      background: rgba(255,255,255,.9);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: .68rem .85rem;
+      transition: .2s ease;
+    }
+
+    .product-row:hover { border-color: var(--line-strong); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+    .product-row.editing { border-color: var(--accent2); background: var(--accent-light); }
+
+    .row-img {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #edf9f6, #dff2ef);
+      flex-shrink: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+    }
+
+    .row-img img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
+    .row-info { flex: 1; min-width: 0; }
+    .row-name { font-weight: 700; font-size: .82rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row-meta { font-size: .72rem; color: var(--muted); margin-top: .12rem; }
+
+    .row-price {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: .9rem;
+      color: var(--accent2);
+      white-space: nowrap;
+    }
+
+    .row-actions { display: flex; gap: .35rem; }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent-mid);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: .8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: .2s ease;
+    }
+
+    .icon-btn:hover { color: var(--text); background: var(--accent-light); border-color: var(--line-strong); }
+    .icon-btn.edit:hover { color: var(--accent2); }
+    .icon-btn.del:hover { color: var(--danger); border-color: rgba(220,38,38,.35); background: #fff1f1; }
+
+    .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-bottom: 1rem; }
+    .stat-card {
+      background: rgba(255,255,255,.9);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: .75rem .9rem;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 1.28rem;
+      color: var(--accent2);
+    }
+
+    .stat-lbl {
+      font-size: .61rem;
+      color: var(--muted);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      margin-top: .1rem;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 1.3rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: #fff;
+      border: 1px solid var(--line-strong);
+      border-radius: 11px;
+      padding: .62rem 1.2rem;
+      font-size: .79rem;
+      color: var(--text);
+      z-index: 999;
+      pointer-events: none;
+      transition: transform .3s cubic-bezier(.22,1,.36,1), opacity .3s;
+      opacity: 0;
+      white-space: nowrap;
+      box-shadow: var(--shadow-md);
+    }
+
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    .confirm-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 50, 47, .45);
+      z-index: 400;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(5px);
+    }
+
+    .confirm-overlay.open { display: flex; }
+
+    .confirm-box {
+      background: #fff;
+      border: 1px solid rgba(220,38,38,.3);
+      border-radius: 14px;
+      padding: 1.5rem 1.6rem;
+      text-align: center;
+      max-width: 330px;
+      width: 92%;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .confirm-box h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .88rem;
+      margin-bottom: .6rem;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .confirm-box p { font-size: .82rem; color: var(--muted); margin-bottom: 1.1rem; }
+    .confirm-actions { display: flex; gap: .65rem; justify-content: center; }
+
+    .btn-danger {
+      padding: .6rem 1.2rem;
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      background: linear-gradient(135deg, #dc2626, #ef4444);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .btn-danger:hover { opacity: .92; transform: translateY(-1px); }
+
+    .no-products { text-align: center; padding: 1.8rem; color: var(--muted); font-size: .84rem; }
+
+    #auth-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background:
+        radial-gradient(circle at 10% 10%, #d6f5ef 0, transparent 38%),
+        radial-gradient(circle at 90% 0%, #ffe8d4 0, transparent 32%),
+        linear-gradient(180deg, #eff8f7 0%, #f9fbfb 80%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .auth-box {
+      background: rgba(255,255,255,.92);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 2rem 1.6rem;
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .auth-logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 1.38rem;
+      letter-spacing: .12em;
+      margin-bottom: 1.2rem;
+      color: var(--text);
+    }
+
+    .auth-subtitle { font-size: .8rem; color: var(--muted); margin-bottom: 1rem; }
+    .auth-box h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .92rem;
+      font-weight: 700;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+      margin-bottom: .35rem;
+      color: var(--accent2);
+    }
+
+    .auth-field { text-align: left; margin-bottom: .75rem; }
+    .auth-field label {
+      display: block;
+      font-size: .66rem;
+      color: var(--muted);
+      margin-bottom: .28rem;
+      font-family: 'Space Grotesk', sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .btn-text-auth {
+      background: none;
+      border: none;
+      color: var(--accent2);
+      font-size: .76rem;
+      cursor: pointer;
+      margin-top: .56rem;
+      text-decoration: underline;
+    }
+
+    .auth-error { color: var(--danger); font-size: .78rem; margin-top: .65rem; min-height: 1rem; }
+    .auth-divider { border: none; border-top: 1px solid var(--border); margin: 1.1rem 0; }
+
+    .pdf-row { display: flex; flex-direction: column; gap: .38rem; margin-bottom: 1rem; }
+    .pdf-row label {
+      font-size: .66rem;
+      color: var(--muted);
+      font-family: 'Space Grotesk', sans-serif;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .pdf-input-row { display: flex; gap: .5rem; }
+    .upload-row { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
+    .upload-row small { grid-column: 1 / -1; color: var(--muted); font-size: .72rem; }
+    .pdf-current { font-size: .74rem; color: var(--muted); }
+    .pdf-current a { color: var(--accent2); text-decoration: none; border-bottom: 1px solid rgba(8,104,94,.3); }
+    .pdf-current a:hover { border-color: var(--accent2); }
+
+    .cfg-help { font-size: .82rem; color: var(--muted); margin-bottom: .9rem; line-height: 1.55; }
+    .cfg-add-row { display: flex; gap: .55rem; margin-bottom: .85rem; }
+    .cfg-add-row input { flex: 1; }
+
+    .cfg-list { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .cfg-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      background: var(--accent-light);
+      border: 1px solid var(--border);
+      color: var(--text-mid);
+      border-radius: 999px;
+      padding: .34rem .56rem;
+      font-size: .74rem;
+      font-weight: 700;
+    }
+
+    .cfg-chip button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: .84rem;
+      line-height: 1;
+    }
+
+    .cfg-chip button:hover { color: var(--danger); }
+    .cfg-empty { font-size: .8rem; color: var(--muted); }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(16px) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (max-width: 930px) {
+      .admin-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .side-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .side-link { text-align: center; padding: .58rem .38rem; letter-spacing: .05em; }
+    }
+
+    @media (max-width: 640px) {
+      .layout { padding: 1rem; }
+      .form-row { grid-template-columns: 1fr; }
+      .stats-bar { grid-template-columns: 1fr; }
+      .side-menu { grid-template-columns: 1fr; }
+      .panel { padding: 1rem; }
+      .pdf-input-row { flex-direction: column; }
+      .confirm-actions { flex-direction: column; }
+      .btn-danger, .btn-cancel { width: 100%; }
+      header { padding: .8rem 1rem; }
+      .header-links { width: 100%; }
+      .btn-link { flex: 1; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── AUTH OVERLAY ── -->
+<div id="auth-overlay">
+  <div class="auth-box">
+    <div class="auth-logo">MI EMPRESA</div>
+
+    <!-- REGISTRO (primera vez) -->
+    <div id="auth-register" style="display:none">
+      <h2>Crear cuenta Admin</h2>
+      <p class="auth-subtitle">Solo se puede crear una cuenta de administrador.</p>
+      <div class="auth-field">
+        <label>Usuario</label>
+        <input type="text" id="r-username" placeholder="Nombre de usuario" maxlength="30" autocomplete="username" />
+      </div>
+      <div class="auth-field">
+        <label>Correo (para recuperación de contraseña)</label>
+        <input type="email" id="r-email" placeholder="correo@ejemplo.com" autocomplete="email" />
+      </div>
+      <div class="auth-field">
+        <label>Contraseña (mínimo 6 caracteres)</label>
+        <input type="password" id="r-password" placeholder="••••••" minlength="6" autocomplete="new-password" />
+      </div>
+      <button class="btn-auth" id="btn-register">Crear cuenta</button>
+      <p class="auth-error" id="auth-error-reg"></p>
+      <hr class="auth-divider" />
+      <button class="btn-text-auth" id="btn-goto-login">¿Ya tienes cuenta? Iniciar sesión</button>
+    </div>
+
+    <!-- LOGIN (cuenta ya creada) -->
+    <div id="auth-login">
+      <h2>Bienvenido</h2>
+      <p class="auth-subtitle" id="login-username-hint"></p>
+      <div class="auth-field">
+        <label>Correo electrónico</label>
+        <input type="email" id="l-email" placeholder="correo@ejemplo.com" autocomplete="email" />
+      </div>
+      <div class="auth-field">
+        <label>Contraseña</label>
+        <input type="password" id="l-password" placeholder="••••••" autocomplete="current-password" />
+      </div>
+      <button class="btn-auth" id="btn-login">Iniciar sesión</button>
+      <button class="btn-text-auth" id="btn-forgot">Olvidé mi contraseña</button>
+      <button class="btn-text-auth" id="btn-goto-register">Crear cuenta</button>
+      <p class="auth-subtitle" id="auth-create-note" style="margin-top:.4rem; font-size:.72rem;"></p>
+      <p class="auth-error" id="auth-error-login"></p>
+    </div>
+  </div>
+</div>
+
+  <!-- ── HEADER ── -->
+  <header>
+    <div style="display:flex; align-items:center; gap:.9rem;">
+      <a href="index.html" class="header-logo">
+        <img src="logo.svg" alt="MI EMPRESA" />
+        <span>MI EMPRESA</span>
+      </a>
+      <span class="header-title">Panel Admin</span>
+    </div>
+    <div class="header-links">
+      <a href="index.html" class="btn-link primary">
+        🛍 Ver Tienda
+      </a>
+      <button id="btn-logout" class="btn-link" style="cursor:pointer;display:none">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <!-- ── MAIN LAYOUT ── -->
+  <div class="layout">
+    <div class="admin-shell">
+      <aside class="sidebar">
+        <div class="sidebar-title">Secciones</div>
+        <div class="side-menu" id="side-menu">
+          <button class="side-link active" data-section="products">Productos</button>
+          <button class="side-link" data-section="pdfs">Catálogos PDF</button>
+          <button class="side-link" data-section="config">Configuración</button>
+        </div>
+      </aside>
+
+      <div class="content-sections">
+        <section class="section-panel active" id="section-products">
+          <div class="panel">
+            <div class="panel-title">
+              📦 Productos <span id="product-count-label">0 productos</span>
+            </div>
+
+            <button class="btn-new-product" id="btn-new-product">+ Nuevo Producto</button>
+            <input class="quick-search" id="admin-quick-search" type="search" placeholder="Buscar para editar rápido: nombre, categoría o ID…" />
+
+            <div class="products-list" id="products-list">
+              <div class="no-products">Cargando productos…</div>
+            </div>
+          </div>
+
+          <div id="product-form-panel" class="form-modal-overlay" aria-hidden="true">
+            <div class="form-modal">
+              <button class="form-modal-close" id="product-form-close" aria-label="Cerrar">×</button>
+
+              <div class="stats-bar" id="stats-bar">
+                <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-lbl">Productos</div></div>
+                <div class="stat-card"><div class="stat-num" id="stat-cats">0</div><div class="stat-lbl">Categorías</div></div>
+                <div class="stat-card"><div class="stat-num" id="stat-avgprice">0</div><div class="stat-lbl">Precio Prom.</div></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-title">
+                  <span id="form-mode-label">➕ Agregar Producto</span>
+                </div>
+
+                <div class="form-grid">
+                  <input type="hidden" id="edit-id" value="" />
+
+              <div class="form-row">
+                <div class="field">
+                  <label for="f-name">Nombre del producto *</label>
+                  <input type="text" id="f-name" placeholder="Ej: Mopa Industrial 120cm" maxlength="80" />
+                </div>
+                <div class="field">
+                  <label for="f-price">Precio (Bs) *</label>
+                  <input type="number" id="f-price" placeholder="0.00" min="0" step="0.01" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="field">
+                  <label for="f-category">Categoría *</label>
+                  <input type="text" id="f-category" placeholder="Ej: Mopas, Carros, Escobas…" maxlength="40" list="cat-suggestions" />
+                  <datalist id="cat-suggestions"></datalist>
+                </div>
+                <div class="field">
+                  <label for="f-quantity">Cantidad</label>
+                  <input type="number" id="f-quantity" placeholder="0" min="0" step="1" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="field">
+                  <label for="f-discount">Descuento (%)</label>
+                  <input type="number" id="f-discount" placeholder="0" min="0" max="95" step="1" />
+                </div>
+                <div class="field"></div>
+              </div>
+
+              <div class="field">
+                <label for="f-desc">Descripción</label>
+                <textarea id="f-desc" placeholder="Descripción breve del producto…" maxlength="300"></textarea>
+              </div>
+
+              <div class="field">
+                <label>Imágenes del producto</label>
+                <div style="display:flex;flex-direction:column;gap:.5rem;">
+                  <input type="hidden" id="f-image1" />
+                  <input type="hidden" id="f-image2" />
+                  <input type="hidden" id="f-image3" />
+
+                  <div class="upload-row">
+                    <input type="file" id="f-image-file1" accept="image/*" />
+                    <button type="button" class="btn-pdf" id="btn-upload-image1">Subir 1</button>
+                    <small id="f-image-name1">Sin archivo subido</small>
+                  </div>
+
+                  <div class="upload-row">
+                    <input type="file" id="f-image-file2" accept="image/*" />
+                    <button type="button" class="btn-pdf" id="btn-upload-image2">Subir 2</button>
+                    <small id="f-image-name2">Sin archivo subido</small>
+                  </div>
+
+                  <div class="upload-row">
+                    <input type="file" id="f-image-file3" accept="image/*" />
+                    <button type="button" class="btn-pdf" id="btn-upload-image3">Subir 3</button>
+                    <small id="f-image-name3">Sin archivo subido</small>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Vista previa de imágenes</label>
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;">
+                  <div class="img-preview" id="img-preview1"><span>1</span></div>
+                  <div class="img-preview" id="img-preview2"><span>2</span></div>
+                  <div class="img-preview" id="img-preview3"><span>3</span></div>
+                </div>
+              </div>
+
+                  <div class="form-actions">
+                    <button class="btn-primary" id="btn-save">Guardar Producto</button>
+                    <button class="btn-secondary" id="btn-cancel" style="display:none">Cancelar</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section-panel" id="section-pdfs">
+          <div class="panel">
+            <div class="panel-title">📄 Documentos PDF</div>
+
+            <div class="pdf-row">
+              <label>Catálogo PDF</label>
+              <div class="pdf-input-row">
+                <input type="hidden" id="pdf-catalogo-url" />
+                <input type="file" id="pdf-catalogo-file" accept="application/pdf" />
+                <button class="btn-pdf" id="btn-save-catalogo" type="button">Subir PDF</button>
+              </div>
+              <div class="pdf-current">Actual: <a id="pdf-catalogo-link" href="#" target="_blank" rel="noopener">Ver PDF</a></div>
+            </div>
+
+            <div class="pdf-row">
+              <label>Ofertas PDF</label>
+              <div class="pdf-input-row">
+                <input type="hidden" id="pdf-ofertas-url" />
+                <input type="file" id="pdf-ofertas-file" accept="application/pdf" />
+                <button class="btn-pdf" id="btn-save-ofertas" type="button">Subir PDF</button>
+              </div>
+              <div class="pdf-current">Actual: <a id="pdf-ofertas-link" href="#" target="_blank" rel="noopener">Ver PDF</a></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section-panel" id="section-config">
+          <div class="panel">
+            <div class="panel-title">⚙ Configuración</div>
+            <p class="cfg-help">Actualiza el branding de la empresa y administra las categorías sugeridas para productos.</p>
+
+            <div style="display:grid; gap: 0.9rem; margin-bottom: 1.1rem;">
+              <div class="field">
+                <label for="cfg-company-name">Nombre de empresa</label>
+                <input type="text" id="cfg-company-name" placeholder="MI EMPRESA" maxlength="60" />
+              </div>
+
+              <div class="field">
+                <label for="cfg-company-slogan">Eslogan</label>
+                <input type="text" id="cfg-company-slogan" placeholder="Soluciones profesionales de limpieza" maxlength="100" />
+              </div>
+
+              <div class="field">
+                <label>Logo de la empresa</label>
+                <div class="upload-row">
+                  <input type="file" id="cfg-logo-file" accept="image/*" />
+                  <button type="button" class="btn-pdf" id="btn-upload-logo">Subir logo</button>
+                  <small id="cfg-logo-name">Sin logo cargado</small>
+                </div>
+                <div class="img-preview" id="cfg-logo-preview" style="min-height:120px;"><span>Logo</span></div>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn-primary" id="btn-save-branding" type="button">Guardar branding</button>
+              </div>
+            </div>
+
+            <div class="cfg-add-row">
+              <input type="text" id="cfg-category-input" placeholder="Ej: Limpieza pesada" maxlength="40" />
+              <button class="btn-pdf" id="btn-add-category">Agregar</button>
+            </div>
+            <div class="cfg-list" id="cfg-categories-list">
+              <p class="cfg-empty">No hay categorías configuradas.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── CONFIRM DELETE ── -->
+  <div class="confirm-overlay" id="confirm-overlay">
+    <div class="confirm-box">
+      <h3>¿Eliminar producto?</h3>
+      <p id="confirm-msg">Esta acción no se puede deshacer.</p>
+      <div class="confirm-actions">
+        <button class="btn-danger" id="confirm-yes">Eliminar</button>
+        <button class="btn-cancel" id="confirm-no">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TOAST ── -->
+  <div id="toast"></div>
+
+  <script>
+  // ─────────────────────────────────────────────
+  //  FIREBASE INIT
+  // ─────────────────────────────────────────────
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const _db          = firebase.firestore();
+  const _auth        = firebase.auth();
+  const PRODUCTS_COL = _db.collection('products');
+  const CONFIG_DOC   = _db.collection('config').doc('admin');
+  const PDFS_DOC     = _db.collection('config').doc('pdfs');
+  const ASSETS_COL   = _db.collection('assets');
+  const ASSET_REF_PREFIX = 'firestore-asset:';
+  const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+  const MAX_PDF_BYTES = 7 * 1024 * 1024;
+  const CHUNK_SIZE = 320000;
+  let _adminAccountCreated = false;
+  let _customCategories = [];
+  let _brandingState = { companyName: '', slogan: '', logo: '', logoName: '' };
+  const _assetObjectUrlCache = new Map();
+
+  // ─────────────────────────────────────────────
+  //  AUTH LOGIC
+  // ─────────────────────────────────────────────
+  async function initAuth() {
+    try {
+      const snap = await CONFIG_DOC.get();
+      if (snap.exists && snap.data().created) {
+        _adminAccountCreated = true;
+        const username = snap.data().username || '';
+        showLoginForm(username, 'Ya existe una cuenta creada. No se permiten más registros.');
+      } else {
+        _adminAccountCreated = false;
+        showLoginForm('', 'No hay cuenta creada todavía. Puedes crear una desde el enlace de abajo.');
+      }
+    } catch(e) {
+      _adminAccountCreated = true;
+      showLoginForm('', 'No se puede verificar el estado de registro ahora.');
+    }
+  }
+
+  function updateCreateAccountUI(message) {
+    const noteEl = document.getElementById('auth-create-note');
+    const createBtn = document.getElementById('btn-goto-register');
+    noteEl.textContent = message || '';
+    createBtn.disabled = _adminAccountCreated;
+    createBtn.style.opacity = _adminAccountCreated ? '.55' : '1';
+    createBtn.style.cursor = _adminAccountCreated ? 'not-allowed' : 'pointer';
+  }
+
+  function showLoginForm(username, message) {
+    document.getElementById('auth-login').style.display = 'block';
+    document.getElementById('auth-register').style.display = 'none';
+    if (username) document.getElementById('login-username-hint').textContent = `Hola, ${username}`;
+    else document.getElementById('login-username-hint').textContent = '';
+    updateCreateAccountUI(message);
+  }
+
+  function showRegisterForm() {
+    document.getElementById('auth-register').style.display = 'block';
+    document.getElementById('auth-login').style.display = 'none';
+  }
+
+  function setAuthLogoText(value) {
+    const authLogo = document.querySelector('.auth-logo');
+    if (authLogo) authLogo.textContent = value || 'MI EMPRESA';
+  }
+
+  document.getElementById('btn-register').addEventListener('click', async () => {
+    const username = document.getElementById('r-username').value.trim();
+    const email    = document.getElementById('r-email').value.trim();
+    const password = document.getElementById('r-password').value;
+    const errEl    = document.getElementById('auth-error-reg');
+    errEl.textContent = '';
+    if (_adminAccountCreated) {
+      errEl.textContent = 'Ya existe una cuenta creada. No se permiten más registros.';
+      showLoginForm('', 'Ya existe una cuenta creada. No se permiten más registros.');
+      return;
+    }
+    if (!username) { errEl.textContent = 'El usuario es requerido.'; return; }
+    if (!email)    { errEl.textContent = 'El correo es requerido.'; return; }
+    if (password.length < 6) { errEl.textContent = 'La contraseña debe tener al menos 6 caracteres.'; return; }
+    const btn = document.getElementById('btn-register');
+    btn.disabled = true; btn.textContent = 'Creando cuenta…';
+    try {
+      const existsSnap = await CONFIG_DOC.get();
+      if (existsSnap.exists && existsSnap.data().created) {
+        _adminAccountCreated = true;
+        showLoginForm('', 'Ya existe una cuenta creada. No se permiten más registros.');
+        errEl.textContent = 'Ya existe una cuenta creada. No se pueden registrar más cuentas.';
+        return;
+      }
+      await _auth.createUserWithEmailAndPassword(email, password);
+      await CONFIG_DOC.set({ created: true, username });
+      _adminAccountCreated = true;
+      errEl.textContent = '';
+    } catch(e) {
+      btn.disabled = false; btn.textContent = 'Crear cuenta';
+      errEl.textContent = authErrorMsg(e.code);
+      return;
+    } finally {
+      btn.disabled = false; btn.textContent = 'Crear cuenta';
+    }
+  });
+
+  document.getElementById('btn-login').addEventListener('click', async () => {
+    const email    = document.getElementById('l-email').value.trim();
+    const password = document.getElementById('l-password').value;
+    const errEl    = document.getElementById('auth-error-login');
+    errEl.style.color = ''; errEl.textContent = '';
+    if (!email || !password) { errEl.textContent = 'Ingresa correo y contraseña.'; return; }
+    const btn = document.getElementById('btn-login');
+    btn.disabled = true; btn.textContent = 'Ingresando…';
+    try {
+      await _auth.signInWithEmailAndPassword(email, password);
+    } catch(e) {
+      btn.disabled = false; btn.textContent = 'Iniciar sesión';
+      errEl.textContent = authErrorMsg(e.code);
+    }
+  });
+
+  document.getElementById('btn-goto-login').addEventListener('click', () => showLoginForm(''));
+
+  document.getElementById('btn-goto-register').addEventListener('click', () => {
+    const errEl = document.getElementById('auth-error-login');
+    if (_adminAccountCreated) {
+      errEl.textContent = 'Ya existe una cuenta creada. No se pueden registrar más cuentas.';
+      return;
+    }
+    errEl.textContent = '';
+    showRegisterForm();
+  });
+
+  document.getElementById('btn-forgot').addEventListener('click', async () => {
+    const email  = document.getElementById('l-email').value.trim();
+    const errEl  = document.getElementById('auth-error-login');
+    const btn    = document.getElementById('btn-forgot');
+    errEl.style.color = '';
+    if (!email) { errEl.textContent = 'Ingresa tu correo primero.'; return; }
+    btn.disabled = true; btn.textContent = 'Enviando…';
+    try {
+      await _auth.sendPasswordResetEmail(email);
+      errEl.style.color = '#16a34a';
+      errEl.textContent = '✓ Correo de recuperación enviado. Revisa tu bandeja de entrada.';
+    } catch(e) {
+      errEl.style.color = '';
+      errEl.textContent = authErrorMsg(e.code);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Olvidé mi contraseña';
+    }
+  });
+
+  document.getElementById('btn-logout').addEventListener('click', () => _auth.signOut());
+
+  // Enter key para login
+  ['l-email','l-password'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('btn-login').click(); });
+  });
+
+  function authErrorMsg(code) {
+    const msgs = {
+      'auth/email-already-in-use': 'Este correo ya tiene una cuenta.',
+      'auth/invalid-email':        'Correo inválido.',
+      'auth/weak-password':        'Contraseña muy débil (mínimo 6 caracteres).',
+      'auth/user-not-found':       'No existe una cuenta con ese correo.',
+      'auth/wrong-password':       'Contraseña incorrecta.',
+      'auth/invalid-credential':   'Correo o contraseña incorrectos.',
+      'auth/too-many-requests':    'Demasiados intentos. Espera unos minutos.',
+      'auth/user-disabled':        'Cuenta deshabilitada.',
+      'auth/network-request-failed': 'Sin conexión a internet.'
+    };
+    return msgs[code] || `Error: ${code}`;
+  }
+
+  function handleAuthState(user) {
+    if (user) {
+      document.getElementById('auth-overlay').style.display = 'none';
+      document.getElementById('btn-logout').style.display = 'inline-flex';
+      Promise.all([loadProducts(), loadPdfs(), loadCategoryConfig(), loadCompanyConfig()]).then(() => {
+        renderList();
+        updateStats();
+        updateCatSuggestions();
+        renderCategoryConfig();
+      });
+    } else {
+      document.getElementById('auth-overlay').style.display = 'flex';
+      document.getElementById('btn-logout').style.display = 'none';
+      document.getElementById('btn-login').disabled = false;
+      document.getElementById('btn-login').textContent = 'Iniciar sesión';
+      initAuth();
+    }
+  }
+
+  async function enforceLoginEveryVisit() {
+    try {
+      await _auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+      await _auth.signOut();
+    } catch (e) {
+      console.warn('No se pudo forzar sesión por visita:', e);
+    }
+  }
+
+  enforceLoginEveryVisit().finally(() => {
+    _auth.onAuthStateChanged(handleAuthState);
+  });
+
+  // ─────────────────────────────────────────────
+  //  PDF MANAGEMENT
+  // ─────────────────────────────────────────────
+  async function loadPdfs() {
+    try {
+      const snap = await PDFS_DOC.get();
+      const data = snap.exists ? snap.data() : {};
+      const catalogoSource = data.catalogoAssetId ? makeAssetRef(data.catalogoAssetId) : (data.catalogo || '');
+      const ofertasSource  = data.ofertasAssetId ? makeAssetRef(data.ofertasAssetId) : (data.ofertas  || '');
+      document.getElementById('pdf-catalogo-url').value = catalogoSource;
+      document.getElementById('pdf-ofertas-url').value  = ofertasSource;
+      await updatePdfLink('pdf-catalogo-link', catalogoSource);
+      await updatePdfLink('pdf-ofertas-link', ofertasSource);
+    } catch(e) { console.error('Error cargando PDFs:', e); }
+  }
+
+  async function loadCompanyConfig() {
+    try {
+      const snap = await CONFIG_DOC.get();
+      const data = snap.exists ? snap.data() : {};
+      const companyName = String(data.companyName || data.username || 'MI EMPRESA').trim();
+      const slogan = String(data.slogan || 'Soluciones profesionales de limpieza').trim();
+      const logoSource = data.logoAssetId ? makeAssetRef(data.logoAssetId) : String(data.logo || '').trim();
+
+      _brandingState = {
+        companyName,
+        slogan,
+        logo: logoSource,
+        logoName: String(data.logoFileName || getFileNameFromUrl(logoSource) || '').trim()
+      };
+
+      document.getElementById('cfg-company-name').value = companyName;
+      document.getElementById('cfg-company-slogan').value = slogan;
+      document.getElementById('cfg-logo-name').textContent = data.logoFileName || (logoSource ? getFileNameFromUrl(logoSource) : 'Sin logo cargado');
+
+      const preview = document.getElementById('cfg-logo-preview');
+      if (!logoSource) {
+        preview.innerHTML = '<span>Logo</span>';
+      } else {
+        preview.innerHTML = '<span>Cargando logo...</span>';
+        try {
+          const url = await resolveAssetSourceToUrl(logoSource);
+          preview.innerHTML = url ? `<img src="${escapeHtml(url)}" alt="Vista previa del logo" />` : '<span>Logo</span>';
+        } catch (e) {
+          preview.innerHTML = '<span>Logo</span>';
+        }
+      }
+
+      setAuthLogoText(companyName);
+      const headerSpan = document.querySelector('.header-logo span');
+      if (headerSpan) headerSpan.textContent = companyName;
+      const headerImg = document.querySelector('.header-logo img');
+      if (headerImg) {
+        if (logoSource) {
+          const url = await resolveAssetSourceToUrl(logoSource);
+          if (url) headerImg.src = url;
+        } else {
+          headerImg.src = 'logo.svg';
+        }
+      }
+    } catch (e) {
+      console.error('Error cargando branding:', e);
+    }
+  }
+
+  async function uploadBrandingLogo() {
+    const input = document.getElementById('cfg-logo-file');
+    const file = input.files && input.files[0];
+    if (!file) {
+      showToast('⚠️ Selecciona una imagen para el logo');
+      return null;
+    }
+    if (!String(file.type || '').startsWith('image/')) {
+      showToast('⚠️ El logo debe ser una imagen válida');
+      return null;
+    }
+    const assetId = await uploadAssetToFirestore(file, 'image');
+    const source = makeAssetRef(assetId);
+    _brandingState.logo = source;
+    _brandingState.logoName = file.name;
+    input.value = '';
+    document.getElementById('cfg-logo-name').textContent = file.name;
+    const preview = document.getElementById('cfg-logo-preview');
+    preview.innerHTML = '<span>Cargando...</span>';
+    await hydrateLogoPreview(source, preview);
+    return source;
+  }
+
+  async function hydrateLogoPreview(source, previewEl) {
+    try {
+      const url = await resolveAssetSourceToUrl(source);
+      previewEl.innerHTML = url ? `<img src="${escapeHtml(url)}" alt="Vista previa del logo" />` : '<span>Logo</span>';
+    } catch (e) {
+      previewEl.innerHTML = '<span>Logo</span>';
+    }
+  }
+
+  async function saveCompanyConfig() {
+    const companyName = document.getElementById('cfg-company-name').value.trim() || 'MI EMPRESA';
+    const slogan = document.getElementById('cfg-company-slogan').value.trim() || 'Soluciones profesionales de limpieza';
+    let logoSource = _brandingState.logo || '';
+
+    await CONFIG_DOC.set({ companyName, slogan, logo: logoSource, logoFileName: _brandingState.logoName || '' }, { merge: true });
+    _brandingState.companyName = companyName;
+    _brandingState.slogan = slogan;
+
+    const headerSpan = document.querySelector('.header-logo span');
+    if (headerSpan) headerSpan.textContent = companyName;
+    setAuthLogoText(companyName);
+    const headerImg = document.querySelector('.header-logo img');
+    if (headerImg && logoSource) {
+      const url = await resolveAssetSourceToUrl(logoSource);
+      if (url) headerImg.src = url;
+    }
+
+    showToast('✅ Branding actualizado');
+  }
+
+  // ─────────────────────────────────────────────
+  //  CONFIGURATION: CATEGORIES
+  // ─────────────────────────────────────────────
+  function normalizeCategoryName(value) {
+    return String(value || '').trim().replace(/\s+/g, ' ');
+  }
+
+  async function loadCategoryConfig() {
+    try {
+      const snap = await CONFIG_DOC.get();
+      const data = snap.exists ? snap.data() : {};
+      const categories = Array.isArray(data.categories) ? data.categories : [];
+      _customCategories = [...new Set(categories.map(normalizeCategoryName).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    } catch(e) {
+      console.error('Error cargando categorías:', e);
+      _customCategories = [];
+    }
+  }
+
+  async function saveCategoryConfig() {
+    await CONFIG_DOC.set({ categories: _customCategories }, { merge: true });
+  }
+
+  function getCategoryUniverse() {
+    const productCats = getProducts().map(p => normalizeCategoryName(p.category)).filter(Boolean);
+    return [...new Set([...productCats, ..._customCategories])].sort((a, b) => a.localeCompare(b));
+  }
+
+  function renderCategoryConfig() {
+    const container = document.getElementById('cfg-categories-list');
+    const cats = getCategoryUniverse();
+    if (!cats.length) {
+      container.innerHTML = '<p class="cfg-empty">No hay categorías configuradas.</p>';
+      return;
+    }
+    container.innerHTML = cats.map(c => `
+      <span class="cfg-chip">
+        ${escapeHtml(c)}
+        <button type="button" class="cfg-remove" data-category="${escapeHtml(c)}" aria-label="Eliminar categoría">×</button>
+      </span>
+    `).join('');
+  }
+
+  async function addCategoryFromConfig() {
+    const input = document.getElementById('cfg-category-input');
+    const value = normalizeCategoryName(input.value);
+    if (!value) {
+      showToast('⚠️ Escribe una categoría válida');
+      return;
+    }
+    if (_customCategories.includes(value)) {
+      showToast('ℹ️ Esa categoría ya existe');
+      return;
+    }
+    const prevCategories = [..._customCategories];
+    _customCategories.push(value);
+    _customCategories.sort((a, b) => a.localeCompare(b));
+    try {
+      await saveCategoryConfig();
+      input.value = '';
+      renderCategoryConfig();
+      updateCatSuggestions();
+      showToast('✅ Categoría agregada');
+    } catch (e) {
+      console.error('Error al guardar categoría:', e);
+      _customCategories = prevCategories;
+      const isPermission = e && e.code === 'permission-denied';
+      showToast(isPermission ? '❌ Sin permiso: revisa las reglas de Firestore' : '❌ Error al guardar categoría');
+    }
+  }
+
+  async function removeCategoryFromConfig(categoryName) {
+    const name = normalizeCategoryName(categoryName);
+    const prevCategories = [..._customCategories];
+    _customCategories = _customCategories.filter(c => c !== name);
+    try {
+      await saveCategoryConfig();
+      renderCategoryConfig();
+      updateCatSuggestions();
+      showToast('🗑 Categoría eliminada');
+    } catch (e) {
+      console.error('Error al eliminar categoría:', e);
+      _customCategories = prevCategories;
+      showToast('❌ Error al eliminar categoría');
+    }
+  }
+
+  function isAssetRef(value) {
+    return typeof value === 'string' && value.startsWith(ASSET_REF_PREFIX);
+  }
+
+  function makeAssetRef(assetId) {
+    return `${ASSET_REF_PREFIX}${assetId}`;
+  }
+
+  function assetIdFromRef(value) {
+    if (!isAssetRef(value)) return '';
+    return value.slice(ASSET_REF_PREFIX.length);
+  }
+
+  function base64ToBytes(base64) {
+    const binary = atob(base64);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i += 1) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
+  function chunkString(value, chunkSize) {
+    const chunks = [];
+    for (let i = 0; i < value.length; i += chunkSize) {
+      chunks.push(value.slice(i, i + chunkSize));
+    }
+    return chunks;
+  }
+
+  async function readFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const raw = String(reader.result || '');
+        const commaIndex = raw.indexOf(',');
+        resolve(commaIndex >= 0 ? raw.slice(commaIndex + 1) : '');
+      };
+      reader.onerror = () => reject(new Error('No se pudo leer el archivo'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadAssetToFirestore(file, kind) {
+    const maxBytes = kind === 'pdf' ? MAX_PDF_BYTES : MAX_IMAGE_BYTES;
+    if (file.size > maxBytes) {
+      throw new Error(kind === 'pdf' ? 'El PDF supera el tamaño permitido (7MB)' : 'La imagen supera el tamaño permitido (3MB)');
+    }
+
+    const base64 = await readFileAsBase64(file);
+    const chunks = chunkString(base64, CHUNK_SIZE);
+    const assetDoc = ASSETS_COL.doc();
+
+    await assetDoc.set({
+      kind,
+      fileName: file.name,
+      mimeType: file.type || (kind === 'pdf' ? 'application/pdf' : 'image/jpeg'),
+      size: file.size,
+      chunkCount: chunks.length,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Firestore batch limit: max 500 operations.
+    for (let start = 0; start < chunks.length; start += 450) {
+      const batch = _db.batch();
+      const slice = chunks.slice(start, start + 450);
+      slice.forEach((chunk, offset) => {
+        const index = start + offset;
+        const chunkRef = assetDoc.collection('chunks').doc(String(index));
+        batch.set(chunkRef, { index, data: chunk });
+      });
+      await batch.commit();
+    }
+
+    return assetDoc.id;
+  }
+
+  async function getAssetBlob(assetId) {
+    const metaSnap = await ASSETS_COL.doc(assetId).get();
+    if (!metaSnap.exists) throw new Error('Archivo no encontrado en Firestore');
+    const meta = metaSnap.data() || {};
+    const mimeType = String(meta.mimeType || 'application/octet-stream');
+    const chunkCount = Number(meta.chunkCount || 0);
+
+    const chunksSnap = await ASSETS_COL.doc(assetId).collection('chunks').orderBy('index').get();
+    if (chunkCount && chunksSnap.size !== chunkCount) {
+      throw new Error('Archivo incompleto en Firestore');
+    }
+
+    const base64 = chunksSnap.docs.map(d => String((d.data() || {}).data || '')).join('');
+    const bytes = base64ToBytes(base64);
+    return new Blob([bytes], { type: mimeType });
+  }
+
+  async function resolveAssetSourceToUrl(source) {
+    if (!source) return '';
+    if (!isAssetRef(source)) return source;
+
+    const assetId = assetIdFromRef(source);
+    if (!assetId) return '';
+    if (_assetObjectUrlCache.has(assetId)) return _assetObjectUrlCache.get(assetId);
+
+    const blob = await getAssetBlob(assetId);
+    const objectUrl = URL.createObjectURL(blob);
+    _assetObjectUrlCache.set(assetId, objectUrl);
+    return objectUrl;
+  }
+
+  async function updatePdfLink(linkId, source) {
+    const el = document.getElementById(linkId);
+    if (!source) {
+      el.href = '#';
+      el.style.opacity = '.4';
+      return;
+    }
+    try {
+      const url = await resolveAssetSourceToUrl(source);
+      if (!url) {
+        el.href = '#';
+        el.style.opacity = '.4';
+        return;
+      }
+      el.href = url;
+      el.style.opacity = '1';
+    } catch (e) {
+      console.error('Error resolviendo enlace de PDF:', e);
+      el.href = '#';
+      el.style.opacity = '.4';
+    }
+  }
+
+  function getFileNameFromUrl(url) {
+    if (isAssetRef(url)) return 'Archivo guardado en Firestore';
+    try {
+      const clean = String(url || '').split('?')[0].split('#')[0];
+      const parts = clean.split('/').filter(Boolean);
+      return parts.length ? decodeURIComponent(parts[parts.length - 1]) : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function setImageSlotUrl(slot, source, displayName) {
+    const hidden = document.getElementById(`f-image${slot}`);
+    const nameEl = document.getElementById(`f-image-name${slot}`);
+    hidden.value = String(source || '').trim();
+    nameEl.textContent = displayName || (source ? (isAssetRef(source) ? 'Archivo guardado en Firestore' : getFileNameFromUrl(source)) : 'Sin archivo subido');
+    updateImagePreview(hidden.value, slot);
+  }
+
+  async function uploadImageSlot(slot) {
+    const input = document.getElementById(`f-image-file${slot}`);
+    const button = document.getElementById(`btn-upload-image${slot}`);
+    const file = input.files && input.files[0];
+    if (!file) {
+      showToast(`⚠️ Selecciona una imagen para el espacio ${slot}`);
+      return;
+    }
+    if (!String(file.type || '').startsWith('image/')) {
+      showToast('⚠️ El archivo debe ser una imagen válida');
+      return;
+    }
+
+    button.disabled = true;
+    const oldLabel = button.textContent;
+    button.textContent = 'Subiendo...';
+
+    try {
+      const assetId = await uploadAssetToFirestore(file, 'image');
+      const source = makeAssetRef(assetId);
+      setImageSlotUrl(slot, source, file.name);
+      input.value = '';
+      showToast(`✅ Imagen ${slot} subida`);
+    } catch (e) {
+      console.error('Error subiendo imagen:', e);
+      showToast('❌ No se pudo subir la imagen');
+    } finally {
+      button.disabled = false;
+      button.textContent = oldLabel;
+    }
+  }
+
+  document.getElementById('btn-save-catalogo').addEventListener('click', async () => {
+    const fileInput = document.getElementById('pdf-catalogo-file');
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) {
+      showToast('⚠️ Selecciona el PDF del catálogo');
+      return;
+    }
+    const btn = document.getElementById('btn-save-catalogo');
+    btn.disabled = true;
+    const oldText = btn.textContent;
+    btn.textContent = 'Subiendo...';
+    try {
+      const assetId = await uploadAssetToFirestore(file, 'pdf');
+      const source = makeAssetRef(assetId);
+      await PDFS_DOC.set({ catalogoAssetId: assetId, catalogo: source }, { merge: true });
+      document.getElementById('pdf-catalogo-url').value = source;
+      await updatePdfLink('pdf-catalogo-link', source);
+      fileInput.value = '';
+      showToast('✅ Catálogo PDF actualizado');
+    } catch(e) {
+      console.error('Error guardando catálogo PDF:', e);
+      showToast('❌ Error al subir catálogo PDF');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldText;
+    }
+  });
+
+  document.getElementById('btn-save-ofertas').addEventListener('click', async () => {
+    const fileInput = document.getElementById('pdf-ofertas-file');
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) {
+      showToast('⚠️ Selecciona el PDF de ofertas');
+      return;
+    }
+    const btn = document.getElementById('btn-save-ofertas');
+    btn.disabled = true;
+    const oldText = btn.textContent;
+    btn.textContent = 'Subiendo...';
+    try {
+      const assetId = await uploadAssetToFirestore(file, 'pdf');
+      const source = makeAssetRef(assetId);
+      await PDFS_DOC.set({ ofertasAssetId: assetId, ofertas: source }, { merge: true });
+      document.getElementById('pdf-ofertas-url').value = source;
+      await updatePdfLink('pdf-ofertas-link', source);
+      fileInput.value = '';
+      showToast('✅ Ofertas PDF actualizado');
+    } catch(e) {
+      console.error('Error guardando PDF de ofertas:', e);
+      showToast('❌ Error al subir PDF de ofertas');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = oldText;
+    }
+  });
+
+  // ─────────────────────────────────────────────
+  //  HELPERS
+  // ─────────────────────────────────────────────
+  let _products = [];
+  function getProducts() { return _products; }
+
+  async function loadProducts() {
+    try {
+      const snap = await PRODUCTS_COL.orderBy('_order').get();
+      if (snap.empty) {
+        _products = getDefaultProducts().map(normalizeProductData);
+      } else {
+        _products = snap.docs.map(d => {
+          const p = d.data();
+          delete p._order;
+          return normalizeProductData(p);
+        });
+      }
+    } catch(e) {
+      console.error('Firestore error:', e);
+      _products = getDefaultProducts().map(normalizeProductData);
+    }
+  }
+
+  async function saveProducts(list) {
+    _products = list;
+    const batch = _db.batch();
+    const existing = await PRODUCTS_COL.get();
+    const nextIds = new Set(list.map(p => String(p.id)));
+    existing.docs.forEach(d => {
+      if (!nextIds.has(d.id)) batch.delete(d.ref);
+    });
+    list.forEach((p, i) => batch.set(PRODUCTS_COL.doc(String(p.id)), { ...p, _order: i }));
+    await batch.commit();
+  }
+
+  function nextId(list) {
+    return list.length === 0 ? 1 : Math.max(...list.map(p => p.id)) + 1;
+  }
+
+  function getDiscountValue(product) {
+    const raw = Number(product && product.discount);
+    if (!Number.isFinite(raw)) return 0;
+    return Math.min(95, Math.max(0, raw));
+  }
+
+  function getFinalPrice(product) {
+    const base = Number(product && product.price) || 0;
+    const discount = getDiscountValue(product);
+    return base * (1 - discount / 100);
+  }
+
+  function getQuantityValue(product) {
+    const raw = Number(product && (product.quantity ?? product.stock));
+    if (!Number.isFinite(raw)) return 0;
+    return Math.max(0, Math.floor(raw));
+  }
+
+  function normalizeProductData(product) {
+    return {
+      ...product,
+      quantity: getQuantityValue(product)
+    };
+  }
+
+  function sortDiscountFirst(list) {
+    return list
+      .map((p, i) => ({ p, i }))
+      .sort((a, b) => {
+        const ad = getDiscountValue(a.p) > 0 ? 1 : 0;
+        const bd = getDiscountValue(b.p) > 0 ? 1 : 0;
+        if (ad !== bd) return bd - ad;
+        return a.i - b.i;
+      })
+      .map(x => x.p);
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // ─────────────────────────────────────────────
+  //  STATS
+  // ─────────────────────────────────────────────
+  function updateStats() {
+    const list = getProducts();
+    const cats = new Set(list.map(p => p.category)).size;
+    const avg  = list.length ? (list.reduce((s,p) => s + getFinalPrice(p), 0) / list.length).toFixed(0) : 0;
+    document.getElementById('stat-total').textContent  = list.length;
+    document.getElementById('stat-cats').textContent   = cats;
+    document.getElementById('stat-avgprice').textContent = `Bs ${avg}`;
+  }
+
+  // ─────────────────────────────────────────────
+  //  CATEGORY SUGGESTIONS
+  // ─────────────────────────────────────────────
+  function updateCatSuggestions() {
+    const cats = getCategoryUniverse();
+    const dl = document.getElementById('cat-suggestions');
+    dl.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+  }
+
+  // ─────────────────────────────────────────────
+  //  RENDER LIST
+  // ─────────────────────────────────────────────
+  const EMOJIS = { 'Mopas':'🧹','Carros':'🛒','Escobas':'🧺','Baldes':'🪣','Aromas':'🌸' };
+
+  async function hydrateMediaImages(root) {
+    const imgs = Array.from(root.querySelectorAll('img[data-media-source]'));
+    await Promise.all(imgs.map(async img => {
+      const source = img.dataset.mediaSource || '';
+      try {
+        const resolved = await resolveAssetSourceToUrl(source);
+        if (resolved) {
+          img.src = resolved;
+        } else {
+          img.removeAttribute('src');
+        }
+      } catch (e) {
+        console.error('Error resolviendo imagen de Firestore:', e);
+      }
+    }));
+  }
+
+  function renderList() {
+    const list = getProducts();
+    const q = document.getElementById('admin-quick-search').value.trim().toLowerCase();
+    const filtered = q
+      ? list.filter(p => (`${p.id} ${p.name} ${p.category}`.toLowerCase().includes(q)))
+      : list;
+    const sortedList = sortDiscountFirst(filtered);
+    const container = document.getElementById('products-list');
+    const label = document.getElementById('product-count-label');
+    label.textContent = `${filtered.length} producto${filtered.length !== 1 ? 's' : ''}`;
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<div class="no-products">No hay productos aún.<br>Agrega el primero desde el formulario.</div>';
+      return;
+    }
+
+    const editingId = document.getElementById('edit-id').value ? Number(document.getElementById('edit-id').value) : null;
+
+    container.innerHTML = sortedList.map(p => {
+      const emoji = EMOJIS[p.category] || '📦';
+      const isEditing = p.id === editingId;
+      const img0 = (p.images && p.images[0]) || p.image || '';
+      const discount = getDiscountValue(p);
+      const quantity = getQuantityValue(p);
+      const finalPrice = getFinalPrice(p);
+      const priceHtml = discount > 0
+        ? `<div class="row-price"><span style="text-decoration:line-through;opacity:.6;font-size:.72rem;display:block;">Bs ${Number(p.price).toFixed(2)}</span>Bs ${finalPrice.toFixed(2)} <span style="font-size:.66rem;color:var(--accent2);">-${discount}%</span></div>`
+        : `<div class="row-price">Bs ${Number(p.price).toFixed(2)}</div>`;
+      const imgAttr = isAssetRef(img0)
+        ? `data-media-source="${escapeHtml(img0)}"`
+        : `src="${escapeHtml(img0)}"`;
+      return `
+        <div class="product-row ${isEditing ? 'editing' : ''}" data-id="${p.id}">
+          <div class="row-img">
+            ${img0 ? `<img ${imgAttr} alt="${escapeHtml(p.name)}" onerror="this.parentElement.textContent='${emoji}'" />` : emoji}
+          </div>
+          <div class="row-info">
+            <div class="row-name">${escapeHtml(p.name)}</div>
+            <div class="row-meta">${escapeHtml(p.category)}${quantity > 0 ? ` · Cantidad: ${quantity}` : ''}</div>
+          </div>
+          ${priceHtml}
+          <div class="row-actions">
+            <button class="icon-btn edit" data-id="${p.id}" title="Editar">✏️</button>
+            <button class="icon-btn del"  data-id="${p.id}" title="Eliminar">🗑</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    updateStats();
+    updateCatSuggestions();
+    renderCategoryConfig();
+    hydrateMediaImages(container);
+  }
+
+  function openProductFormPanel() {
+    const panel = document.getElementById('product-form-panel');
+    panel.classList.add('open');
+    panel.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeProductFormPanel() {
+    const panel = document.getElementById('product-form-panel');
+    panel.classList.remove('open');
+    panel.setAttribute('aria-hidden', 'true');
+  }
+
+  // ─────────────────────────────────────────────
+  //  FORM LOGIC
+  // ─────────────────────────────────────────────
+  function clearForm() {
+    document.getElementById('edit-id').value = '';
+    document.getElementById('f-name').value  = '';
+    document.getElementById('f-price').value = '';
+    document.getElementById('f-quantity').value = '0';
+    document.getElementById('f-discount').value = '0';
+    document.getElementById('f-category').value = '';
+    document.getElementById('f-image1').value = '';
+    document.getElementById('f-image2').value = '';
+    document.getElementById('f-image3').value = '';
+    document.getElementById('f-image-file1').value = '';
+    document.getElementById('f-image-file2').value = '';
+    document.getElementById('f-image-file3').value = '';
+    document.getElementById('f-image-name1').textContent = 'Sin archivo subido';
+    document.getElementById('f-image-name2').textContent = 'Sin archivo subido';
+    document.getElementById('f-image-name3').textContent = 'Sin archivo subido';
+    document.getElementById('f-desc').value  = '';
+    [1,2,3].forEach(n => { document.getElementById(`img-preview${n}`).innerHTML = `<span>${n}</span>`; });
+    document.getElementById('form-mode-label').textContent = '➕ Agregar Producto';
+    document.getElementById('btn-save').textContent = 'Guardar Producto';
+    document.getElementById('btn-cancel').style.display = 'none';
+    renderList();
+  }
+
+  function loadForEdit(id) {
+    const product = getProducts().find(p => p.id === id);
+    if (!product) return;
+    const imgs = product.images || [product.image||'','',''];
+    document.getElementById('edit-id').value     = product.id;
+    document.getElementById('f-name').value      = product.name;
+    document.getElementById('f-price').value     = product.price;
+    document.getElementById('f-quantity').value  = getQuantityValue(product);
+    document.getElementById('f-discount').value  = getDiscountValue(product);
+    document.getElementById('f-category').value  = product.category;
+    document.getElementById('f-image1').value    = imgs[0] || '';
+    document.getElementById('f-image2').value    = imgs[1] || '';
+    document.getElementById('f-image3').value    = imgs[2] || '';
+    document.getElementById('f-image-name1').textContent = imgs[0] ? getFileNameFromUrl(imgs[0]) : 'Sin archivo subido';
+    document.getElementById('f-image-name2').textContent = imgs[1] ? getFileNameFromUrl(imgs[1]) : 'Sin archivo subido';
+    document.getElementById('f-image-name3').textContent = imgs[2] ? getFileNameFromUrl(imgs[2]) : 'Sin archivo subido';
+    document.getElementById('f-desc').value      = product.description || '';
+    document.getElementById('form-mode-label').textContent = '✏️ Editar Producto';
+    document.getElementById('btn-save').textContent = 'Actualizar Producto';
+    document.getElementById('btn-cancel').style.display = 'inline-flex';
+    [1,2,3].forEach(n => updateImagePreview(imgs[n-1]||'', n));
+    renderList();
+    openProductFormPanel();
+    document.getElementById('f-name').focus();
+  }
+
+  function updateImagePreview(source, n) {
+    const prev = document.getElementById(`img-preview${n}`);
+    if (!source) {
+      prev.innerHTML = `<span>${n}</span>`;
+      return;
+    }
+    prev.innerHTML = '<span>Cargando...</span>';
+    resolveAssetSourceToUrl(source)
+      .then(url => {
+        if (!url) {
+          prev.innerHTML = `<span>${n}</span>`;
+          return;
+        }
+        prev.innerHTML = `<img src="${escapeHtml(url)}" alt="preview ${n}" onerror="this.parentElement.innerHTML='<span>❌</span>'" />`;
+      })
+      .catch(() => {
+        prev.innerHTML = `<span>❌</span>`;
+      });
+  }
+
+  function validateForm() {
+    const name  = document.getElementById('f-name').value.trim();
+    const price = parseFloat(document.getElementById('f-price').value);
+    const quantity = Number(document.getElementById('f-quantity').value || 0);
+    const discount = Number(document.getElementById('f-discount').value || 0);
+    const cat   = document.getElementById('f-category').value.trim();
+    if (!name)          { showToast('⚠️ El nombre es requerido'); document.getElementById('f-name').focus(); return false; }
+    if (isNaN(price) || price < 0) { showToast('⚠️ El precio debe ser un número válido'); document.getElementById('f-price').focus(); return false; }
+    if (!Number.isFinite(quantity) || quantity < 0 || !Number.isInteger(quantity)) { showToast('⚠️ La cantidad debe ser un entero mayor o igual a 0'); document.getElementById('f-quantity').focus(); return false; }
+    if (!Number.isFinite(discount) || discount < 0 || discount > 95) { showToast('⚠️ El descuento debe estar entre 0 y 95'); document.getElementById('f-discount').focus(); return false; }
+    if (!cat)           { showToast('⚠️ La categoría es requerida'); document.getElementById('f-category').focus(); return false; }
+    return true;
+  }
+
+  async function saveProduct() {
+    if (!validateForm()) return;
+    const list     = getProducts();
+    const editId   = document.getElementById('edit-id').value;
+    const name     = document.getElementById('f-name').value.trim();
+    const price    = parseFloat(document.getElementById('f-price').value);
+    const quantity = Number(document.getElementById('f-quantity').value || 0);
+    const discount = Number(document.getElementById('f-discount').value || 0);
+    const category = document.getElementById('f-category').value.trim();
+    const images   = [
+      document.getElementById('f-image1').value.trim(),
+      document.getElementById('f-image2').value.trim(),
+      document.getElementById('f-image3').value.trim()
+    ];
+    const desc     = document.getElementById('f-desc').value.trim();
+
+    if (editId) {
+      const idx = list.findIndex(p => p.id === Number(editId));
+      if (idx !== -1) {
+        list[idx] = { ...list[idx], name, price, quantity: Math.max(0, Math.floor(quantity)), discount: Math.min(95, Math.max(0, discount)), category, images, description: desc };
+        await saveProducts(list);
+        showToast('✅ Producto actualizado');
+      }
+    } else {
+      list.push({ id: nextId(list), name, price, quantity: Math.max(0, Math.floor(quantity)), discount: Math.min(95, Math.max(0, discount)), category, images, description: desc });
+      await saveProducts(list);
+      showToast('✅ Producto agregado');
+    }
+    clearForm();
+    closeProductFormPanel();
+  }
+
+  // ─────────────────────────────────────────────
+  //  DELETE CONFIRM
+  // ─────────────────────────────────────────────
+  let pendingDeleteId = null;
+
+  function openConfirm(id) {
+    const product = getProducts().find(p => p.id === id);
+    pendingDeleteId = id;
+    document.getElementById('confirm-msg').textContent =
+      product ? `¿Eliminar "${product.name}"? Esta acción no se puede deshacer.` : 'Esta acción no se puede deshacer.';
+    document.getElementById('confirm-overlay').classList.add('open');
+  }
+  function closeConfirm() {
+    pendingDeleteId = null;
+    document.getElementById('confirm-overlay').classList.remove('open');
+  }
+  async function confirmDelete() {
+    if (pendingDeleteId === null) return;
+    const list = getProducts().filter(p => p.id !== pendingDeleteId);
+    await saveProducts(list);
+    if (document.getElementById('edit-id').value === String(pendingDeleteId)) clearForm();
+    closeConfirm();
+    renderList();
+    showToast('🗑 Producto eliminado');
+  }
+
+  // ─────────────────────────────────────────────
+  //  EVENT LISTENERS
+  // ─────────────────────────────────────────────
+  document.getElementById('btn-save').addEventListener('click', saveProduct);
+  document.getElementById('btn-cancel').addEventListener('click', function() {
+    clearForm();
+    closeProductFormPanel();
+  });
+  document.getElementById('product-form-close').addEventListener('click', function() {
+    clearForm();
+    closeProductFormPanel();
+  });
+  document.getElementById('product-form-panel').addEventListener('click', function(e) {
+    if (e.target === this) {
+      clearForm();
+      closeProductFormPanel();
+    }
+  });
+  document.getElementById('confirm-yes').addEventListener('click', confirmDelete);
+  document.getElementById('confirm-no').addEventListener('click', closeConfirm);
+  document.getElementById('confirm-overlay').addEventListener('click', function(e) {
+    if (e.target === this) closeConfirm();
+  });
+
+  [1,2,3].forEach(n => {
+    document.getElementById(`btn-upload-image${n}`).addEventListener('click', () => uploadImageSlot(n));
+    document.getElementById(`f-image-file${n}`).addEventListener('change', function() {
+      const nameEl = document.getElementById(`f-image-name${n}`);
+      const file = this.files && this.files[0];
+      if (!file) {
+        nameEl.textContent = document.getElementById(`f-image${n}`).value ? getFileNameFromUrl(document.getElementById(`f-image${n}`).value) : 'Sin archivo subido';
+        return;
+      }
+      nameEl.textContent = `${file.name} (pendiente de subir)`;
+    });
+  });
+
+  document.getElementById('products-list').addEventListener('click', function(e) {
+    const editBtn = e.target.closest('.icon-btn.edit');
+    if (editBtn) { loadForEdit(Number(editBtn.dataset.id)); return; }
+    const delBtn  = e.target.closest('.icon-btn.del');
+    if (delBtn)  { openConfirm(Number(delBtn.dataset.id)); return; }
+  });
+
+  document.getElementById('admin-quick-search').addEventListener('input', function() {
+    renderList();
+  });
+
+  document.getElementById('btn-new-product').addEventListener('click', function() {
+    clearForm();
+    document.querySelectorAll('.side-link').forEach(el => el.classList.toggle('active', el.dataset.section === 'products'));
+    document.querySelectorAll('.section-panel').forEach(el => el.classList.toggle('active', el.id === 'section-products'));
+    openProductFormPanel();
+    document.getElementById('f-name').focus();
+  });
+
+  document.getElementById('btn-add-category').addEventListener('click', addCategoryFromConfig);
+  document.getElementById('btn-upload-logo').addEventListener('click', async () => {
+    const source = await uploadBrandingLogo();
+    if (source) {
+      const preview = document.getElementById('cfg-logo-preview');
+      await hydrateLogoPreview(source, preview);
+    }
+  });
+
+  document.getElementById('cfg-logo-file').addEventListener('change', function() {
+    const file = this.files && this.files[0];
+    document.getElementById('cfg-logo-name').textContent = file ? `${file.name} (pendiente de subir)` : 'Sin logo cargado';
+  });
+
+  document.getElementById('btn-save-branding').addEventListener('click', saveCompanyConfig);
+
+  document.getElementById('cfg-category-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addCategoryFromConfig();
+    }
+  });
+  document.getElementById('cfg-categories-list').addEventListener('click', function(e) {
+    const btn = e.target.closest('.cfg-remove');
+    if (!btn) return;
+    removeCategoryFromConfig(btn.dataset.category);
+  });
+  document.getElementById('side-menu').addEventListener('click', function(e) {
+    const btn = e.target.closest('.side-link');
+    if (!btn) return;
+    const section = btn.dataset.section;
+    document.querySelectorAll('.side-link').forEach(el => el.classList.toggle('active', el === btn));
+    document.querySelectorAll('.section-panel').forEach(el => el.classList.remove('active'));
+    const target = document.getElementById(`section-${section}`);
+    if (target) target.classList.add('active');
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      closeConfirm();
+      clearForm();
+      closeProductFormPanel();
+    }
+  });
+
+  // ─────────────────────────────────────────────
+  //  INIT — load default products if storage empty
+  // ─────────────────────────────────────────────
+  function getDefaultProducts() {
+    return [
+      { id:1, name:'Mopa Industrial 120cm',    category:'Mopas',   price:85,  quantity:0, discount:0, description:'Mopa de microfibra para pisos industriales. Alta absorción.',            images:['','',''] },
+      { id:2, name:'Carro de Limpieza Pro',    category:'Carros',  price:320, quantity:0, discount:0, description:'Carro con escurridor de doble cubo. Ruedas antideslizantes.',             images:['','',''] },
+      { id:3, name:'Escoba de Goma',           category:'Escobas', price:45,  quantity:0, discount:0, description:'Escoba de goma con mango telescópico. Ideal para agua y residuos.',       images:['','',''] },
+      { id:4, name:'Trapeador Giratório 360°', category:'Mopas',   price:120, quantity:0, discount:0, description:'Trapeador con mecanismo giratorio y cubo escurridor automático.',          images:['','',''] },
+      { id:5, name:'Balde Escurridor 20L',     category:'Baldes',  price:95,  quantity:0, discount:0, description:'Balde con escurridor de pedal. Capacidad 20 litros.',                     images:['','',''] },
+      { id:6, name:'Difusor de Aromas',        category:'Aromas',  price:210, quantity:0, discount:0, description:'Difusor automático para espacios grandes. Recarga cada 30 días.',         images:['','',''] }
+    ];
+  }
+  // Init handled by onAuthStateChanged above
+  </script>
+
+</body>
+</html>
